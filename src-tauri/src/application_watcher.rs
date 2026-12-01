@@ -28,6 +28,17 @@ pub fn init_application_watcher() {
 		let mut previous = String::new();
 		let app_handle = crate::APP_HANDLE.get().unwrap();
 		loop {
+			// FORK DEVIATION 9: only ask for the active window when an answer can
+			// change something -- a profile is tied to an application, or the
+			// window is open (its profile manager lists running applications to
+			// pick from). On KDE Wayland every ask is a KWin script loaded through
+			// kdotool, which calls `stop` on /Scripting/Script<id>; KWin reuses
+			// ids, so that can stop another program's script.
+			let wanted = APPLICATION_PROFILES.read().await.value.values().any(|devices| !devices.is_empty()) || app_handle.get_webview_window("main").is_some();
+			if !wanted {
+				tokio::time::sleep(std::time::Duration::from_millis(1000)).await;
+				continue;
+			}
 			let app_name = if let Ok(win) = get_active_window() {
 				let mut applications = APPLICATIONS.write().await;
 				if !applications.contains(&win.app_name) && !win.app_name.to_lowercase().starts_with(&crate::shared::PRODUCT_NAME.to_lowercase()) && !win.app_name.trim().is_empty() {

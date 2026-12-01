@@ -225,3 +225,31 @@ again 3 s later and redraws the selected profile from the backend
 
 **On rebase:** grep for `FORK DEVIATION 8`; check any new
 `get_webview_window("main")` use for the absent-window case.
+
+## 9. Ask for the active window only when it can matter
+
+**File:** `src-tauri/src/application_watcher.rs`
+
+Upstream's application watcher asks `active-win-pos-rs` for the active window
+every second, always. On KDE Wayland that crate goes through kdotool, which
+loads a KWin script, calls `run` and then `stop` on `/Scripting/Script<id>`,
+and unloads it -- once a second, for as long as OpenDeck runs. KWin hands out
+script ids as "how many scripts are loaded now", so ids are reused, and when a
+new script's id is already taken its D-Bus object silently fails to register:
+kdotool's `stop` then lands on *another* program's script and deletes it. That
+is how a plugin's long-lived KWin script kept disappearing on the
+author's desktop.
+
+The watcher now skips the ask unless an application has a profile tied to it
+(`applications.json` not empty) or the window is open, where the profile
+manager lists the applications seen so far to pick from. With neither -- the
+normal state here, OpenDeck in the tray and no per-application profiles --
+nothing touches KWin at all. Tying a profile to an application starts the
+polling again within a second, without a restart.
+
+**Upstream position:** not proposed. The underlying bug is kdotool's (it should
+not address its script by an id KWin may have given out twice) and KWin's id
+reuse; either is a better place to fix it for everyone.
+
+**On rebase:** re-apply the `wanted` check at the top of the first loop in
+`init_application_watcher`.
