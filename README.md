@@ -1,5 +1,38 @@
 # OpenDeck
 
+> [!IMPORTANT]
+> This is my fork of [nekename/OpenDeck](https://github.com/nekename/OpenDeck), set up for the
+> **Mars Gaming MSD-Pro**. It should also suit the other Mirabox N4-family panels that the
+> [opendeck-akp05](https://github.com/ambiso/opendeck-akp05) device plugin supports (Mirabox N4 /
+> N4 Pro, Ajazz AKP05, VSDInside N4 Pro), but I've only tested the MSD-Pro, on Linux (KDE Wayland)
+> and Windows. Below this box is upstream's README, unchanged.
+>
+> What's different:
+>
+> - Keys and dial strips are rendered at the panel's native resolution (112×112 keys, 176×112
+>   strip segments) and compressed once, at full JPEG quality. Upstream resamples them by an odd
+>   factor and compresses them twice, which makes text and curves look rough.
+> - OpenDeck uses far less memory in the tray. Hiding the window drops its WebView (about 390 MB
+>   on Windows, 270 MB on Linux), and keys and strips keep updating without it. On Linux it also
+>   starts hidden without flashing a taskbar entry.
+> - On KDE Wayland, the active window is only checked when a profile is tied to an application.
+>   Upstream checks every second through kdotool, which can delete other programs' KWin scripts.
+> - Any plugin can switch profiles, so one key can show live status and also open a page.
+>
+> Things to know first:
+>
+> - It's meant for plugins that draw their own keys. In the tray there is no window, and the
+>   window is what normally draws keys. So a key only shows up if its plugin sends a finished
+>   JPEG without a title. Keys that need OpenDeck to draw them (a title, a regular PNG or SVG
+>   icon, the `showAlert`/`showOk` marks) stay blank or out of date until you open the window.
+>   With regular Stream Deck plugins, keep the window open or use upstream.
+> - Don't use it with a Stream Deck +. Elgato's built-in dial strip layouts assume a 200×100
+>   strip and come out wrong here. Elgato keys are fine.
+> - There are no prebuilt releases. Build a `.deb` in a container with `docker/build.sh`, or on
+>   Windows with `scripts/build-windows.ps1`.
+>
+> [FORK.md](FORK.md) explains each change, why I made it, and where upstream stands on it.
+
 Linux software for your Elgato Stream Deck
 
 ![Main menu](.github/readme/mainmenu.png)
