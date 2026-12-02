@@ -161,7 +161,7 @@ roughly 10 KB. The canvas still draws the key for OpenDeck's own window.
 ## 7. Send plugin-rendered JPEG keys to the device from the backend
 
 **Files:** `src-tauri/src/events/frontend/instances.rs` (`update_state`,
-`passthrough_image`), `src-tauri/src/events/outbound/devices.rs` (`update_image`)
+`passthrough_image`)
 
 Even with deviation 6, every key image reached the device only after the
 frontend had rendered the key: plugin -> backend -> `update_state` event ->
@@ -169,11 +169,19 @@ WebView -> `invoke("update_image")` -> backend -> device plugin. So the WebView
 was on the path of every key update. Now `update_state` itself forwards a key
 whose image qualifies for deviation 6's pass-through (a JPEG data URL with no
 title, scaling, background colour or device rotation) to the device, for the
-selected profile only, as the frontend's command does. The frontend still sends
-the same bytes a moment later; `outbound::devices::update_image` drops a key
-image identical to the one sent to that key within the last 2 s, so the panel
-is written once. Different bytes (the press-shrink effect) and later resends
-(reconnect, wake) always go through.
+selected profile only, as the frontend's command does. With the window open
+the frontend still sends the same bytes a moment later, so such a key is
+written to the panel twice. That is deliberate: it only happens while the
+window is open, which is rare, and costs one redundant ~8 KB write per update.
+
+There used to be a filter in `outbound::devices::update_image` that dropped a
+key image identical to one sent to that key within 2 s. Removed 2026-12-02: it
+remembered what it had sent but not that the panel had been cleared since, so
+a quick switch to another profile and back (each switch clears the panel)
+dropped the returning page's repaint of a key drawn under 2 s before leaving,
+and that key stayed blank. Seen in akp05's trace log: every key of the first
+page came back except the one that had been repainted (on its key-up) just
+before the switch.
 
 Dial strips likewise: the frontend used to render each encoder and call
 `update_image`, which composes the strip from the layout and feedback in Rust.

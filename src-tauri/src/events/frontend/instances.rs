@@ -230,8 +230,8 @@ pub async fn update_state(app: &AppHandle, context: ActionContext, locks: &mut L
 	// FORK DEVIATION 7: a key whose image is a plugin-rendered JPEG with nothing
 	// to draw over it goes to the device from here, without waiting for the
 	// frontend to render it -- so keys keep updating whatever the WebView is
-	// doing. The frontend still sends the same bytes a moment later (deviation
-	// 6); outbound::devices::update_image drops that duplicate.
+	// doing. With the window open the frontend sends the same bytes again a
+	// moment later (deviation 6); the panel is simply written twice.
 	if let Some(instance) = &contents {
 		// Dial strips too: the frontend used to render the encoder's image and call
 		// update_image, which composes the strip from the layout and feedback in

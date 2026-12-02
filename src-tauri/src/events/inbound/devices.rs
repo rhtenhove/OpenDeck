@@ -47,8 +47,7 @@ pub async fn register_device(uuid: &str, mut event: PayloadEvent<crate::shared::
 		// image reaches it. The window's frontend used to cover this by sending
 		// the brightness again when it loaded. Strips drawn while it was dark
 		// stay blank until they next change, so the selected profile is drawn
-		// again too (deviation 7's backend path). After 3 s: the outbound
-		// duplicate filter drops an identical key image within 2 s. The window
+		// again too (deviation 7's backend path). The window
 		// test comes after the wait: the window destroyed at a --hide start still
 		// counts as present for a moment, and the device registers inside it.
 		{
