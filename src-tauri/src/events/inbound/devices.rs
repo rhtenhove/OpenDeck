@@ -47,16 +47,21 @@ pub async fn register_device(uuid: &str, mut event: PayloadEvent<crate::shared::
 		// image reaches it. The window's frontend used to cover this by sending
 		// the brightness again when it loaded. Strips drawn while it was dark
 		// stay blank until they next change, so the selected profile is drawn
-		// again too (deviation 7's backend path). The window
-		// test comes after the wait: the window destroyed at a --hide start still
-		// counts as present for a moment, and the device registers inside it.
+		// again too (deviation 7's backend path). The test is for a *visible*
+		// window, not for one existing: the window destroyed at a --hide start
+		// still counts as present until the event loop gets to it, and right
+		// after a resume that took longer than this 3 s wait (2026-12-03 and
+		// -04: the redraw was skipped on every resume start, the panel stayed
+		// dark). A hidden window never redraws the panel, and if it does
+		// survive, its frontend drawing the profile a second time is harmless.
 		{
 			let device = event.payload.id.clone();
 			tokio::spawn(async move {
 				use tauri::Manager;
 				tokio::time::sleep(std::time::Duration::from_secs(3)).await;
 				let Some(app) = crate::APP_HANDLE.get() else { return };
-				if app.get_webview_window("main").is_some() || !DEVICES.contains_key(&device) {
+				let window_visible = app.get_webview_window("main").is_some_and(|w| w.is_visible().unwrap_or(false));
+				if window_visible || !DEVICES.contains_key(&device) {
 					return;
 				}
 				log::info!("No window: waking {device} and redrawing its profile from the backend");

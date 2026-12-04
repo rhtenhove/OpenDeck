@@ -209,7 +209,10 @@ One more thing broke without a window. The frontend used to send the device
 brightness again when it loaded, and after akp05's shutdown command the MSD-Pro
 ignores the brightness sent at registration: the images arrive, but the panel
 stays dark. So `register_device` now sends it again 3 s later and redraws the
-selected profile from the backend.
+selected profile from the backend. It skips that only when the window is
+*visible*: right after a resume, the window a `--hide` start destroys can
+still exist 3 s later, and testing for its existence skipped the redraw on
+every resume start (2026-12-03 and -04).
 
 **Rebasing:** grep for `FORK DEVIATION 8`, and check any new
 `get_webview_window("main")` call for the case where there is no window.
